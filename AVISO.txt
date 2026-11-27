@@ -1,0 +1,3 @@
+Cópia usada pela Zoom Education. Não é o site oficial do MIT.
+Origem: https://github.com/mitmedialab/prg-raise-playground (commit 77c5109a099ed82150bbaec3c5b3d8a5bc029f68)
+Licença MIT em LICENSE. Partes do Scratch (scratch-gui, scratch-vm) sob BSD 3-Clause.
