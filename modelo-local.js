@@ -5,6 +5,10 @@
   // A extensão Teachable Machine monta este endereço a partir do texto do bloco.
   const PREFIX = 'https://storage.googleapis.com/tm-model/modelo/';
   const original = window.fetch;
+  // Respeita o botão "Parar animações" do Treinador (mesmo endereço).
+  try {
+    if (window.localStorage?.getItem('zoom-calm') === '1') document.documentElement.classList.add('calm');
+  } catch { /* sem armazenamento: mantém as animações */ }
 
   const read = () => new Promise((resolve, reject) => {
     const req = indexedDB.open('treinador-playground', 1);
@@ -32,25 +36,37 @@
     ? answer(input)
     : original.call(window, input, options));
 
-  // Aviso com o nome do modelo recebido e o que escrever no bloco.
+  // Aviso curto dizendo o próximo passo. Depois de fechado, só volta com um modelo novo.
+  let dismissed = null;
   const show = async () => {
     const saved = await read();
     document.getElementById('modelo-local')?.remove();
-    if (!saved) return;
+    const version = saved?.metadata.timeStamp ?? '';
+    if (version === dismissed) return;
+    // Aberto pelo Treinador, o projeto inicial já vem com os blocos montados.
+    const ready = window.location.search.includes('comecar.sb3');
+    if (!saved && !ready) return;
     const panel = document.createElement('div');
     panel.id = 'modelo-local';
+    panel.setAttribute('role', 'status');
     panel.style.cssText = 'position:fixed;z-index:99999;left:72px;bottom:12px;'
       // Deixa livre o botão de extensões, no canto inferior esquerdo.
-      + 'max-width:min(380px,calc(100vw - 88px));display:flex;gap:12px;align-items:center;background:white;color:black;'
-      + 'border:3px solid #007ec2;border-radius:12px;padding:10px 14px;font:14px sans-serif;box-shadow:0 6px 24px #0004';
+      + 'max-width:min(460px,calc(100vw - 88px));display:flex;flex-wrap:wrap;gap:12px;align-items:center;'
+      + 'background:#fff;color:#1a1d20;border:4px solid #00679e;border-top:10px solid #b2d235;border-radius:18px;padding:14px 18px;'
+      + 'font:600 18px/1.5 system-ui,sans-serif;box-shadow:0 6px 24px #0004';
     const text = document.createElement('span');
-    const labels = saved.metadata.labels ?? [];
-    text.textContent = `Modelo "${saved.name}" pronto (${labels.join(', ')}). `
-      + 'Adicione a extensão Teachable Machine e escreva modelo no bloco use model.';
+    if (!saved) text.textContent = 'Ainda não chegou nenhum modelo. Volte ao Treinador e toque em Enviar para o playground.';
+    else if (ready) text.textContent = `🎉 Seu modelo "${saved.name}" está pronto! Clique na bandeira verde para testar.`;
+    else text.textContent = `Seu modelo "${saved.name}" está pronto! Abra Teachable Machine e use o bloco usar o modelo.`;
     const close = document.createElement('button');
     close.type = 'button';
-    close.textContent = 'Fechar';
-    close.onclick = () => panel.remove();
+    close.textContent = 'Entendi';
+    close.style.cssText = 'min-height:48px;padding:0 22px;border:0;border-radius:999px;background:#00679e;'
+      + 'color:#fff;font:700 17px system-ui,sans-serif;cursor:pointer';
+    close.onclick = () => {
+      dismissed = version;
+      panel.remove();
+    };
     panel.append(text, close);
     document.body.append(panel);
   };
